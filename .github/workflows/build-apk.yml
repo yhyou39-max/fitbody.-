@@ -1,0 +1,44 @@
+name: Build FIT BODY APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download Gradle
+        run: |
+          curl -L https://services.gradle.org/distributions/gradle-8.9-bin.zip -o gradle.zip
+          unzip -q gradle.zip
+          echo "$GITHUB_WORKSPACE/gradle-8.9/bin" >> "$GITHUB_PATH"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Extract project
+        run: |
+          mkdir -p buildsrc
+          unzip -q FIT_BODY_Android_Project.zip -d buildsrc
+
+      - name: Build APK
+        run: gradle -p buildsrc :app:assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FIT-BODY-APK
+          path: buildsrc/app/build/outputs/apk/debug/app-debug.apk
